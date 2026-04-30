@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>БЗЖ - Гетьман Іван Мазепа (25 питань)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root { --navy: #001a33; --gold: #c5a059; --danger: #ff4d4d; --success: #2ecc71; --white: #ffffff; }
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body { background-color: #050a12; color: var(--white); font-family: 'Roboto', sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 15px; }
+        .container { width: 100%; max-width: 500px; background: var(--navy); border: 1px solid rgba(197, 160, 89, 0.3); border-radius: 12px; padding: 25px; box-shadow: 0 15px 35px rgba(0,0,0,0.6); position: relative; overflow: hidden; }
+        .header { text-align: center; border-bottom: 2px solid var(--gold); margin-bottom: 25px; padding-bottom: 15px; }
+        .header h1 { font-family: 'Montserrat', sans-serif; font-size: 18px; text-transform: uppercase; letter-spacing: 1px; }
+        input { width: 100%; padding: 15px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.05); color: white; font-size: 16px; outline: none; margin-bottom: 20px; }
+        .btn { width: 100%; padding: 18px; background: var(--gold); color: var(--navy); border: none; border-radius: 8px; font-size: 16px; font-weight: 700; text-transform: uppercase; cursor: pointer; transition: 0.3s; }
+        .option-btn { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; text-align: left; margin-bottom: 10px; padding: 15px; font-size: 15px; width: 100%; border-radius: 8px; cursor: pointer; }
+        .timer-line { position: absolute; top: 0; left: 0; height: 4px; background: var(--gold); width: 100%; transition: width 1s linear; }
+        .question-text { font-size: 17px; font-weight: 500; margin-bottom: 20px; min-height: 60px; }
+        .error-list { text-align: left; margin-top: 20px; background: rgba(255, 77, 77, 0.1); padding: 15px; border-radius: 8px; font-size: 13px; max-height: 250px; overflow-y: auto; border: 1px solid rgba(255, 77, 77, 0.2); }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="timer-bar" class="timer-line hidden"></div>
+    <div class="header">
+        <h1>Гетьман Іван Мазепа</h1>
+        <p style="color:var(--gold); font-size:12px;">ТЕСТ З БЗЖ (25 ПИТАНЬ)</p>
+    </div>
+
+    <div id="reg-screen">
+        <input type="text" id="user-name" placeholder="Прізвище та Ініціали" autocomplete="off">
+        <button class="btn" onclick="startQuiz()">Почати тест</button>
+    </div>
+
+    <div id="quiz-screen" class="hidden">
+        <div id="timer-display" style="text-align:center; font-size:24px; color:var(--gold); margin-bottom:10px; font-weight:700;">60</div>
+        <div id="progress" style="font-size:12px; color:#888; margin-bottom:10px;"></div>
+        <div id="question" class="question-text"></div>
+        <div id="options"></div>
+    </div>
+
+    <div id="result-screen" class="hidden" style="text-align:center;">
+        <h2 id="display-user" style="color:var(--gold)"></h2>
+        <div id="final-score" style="font-size:56px; font-weight:700; color:var(--gold); margin:10px 0;"></div>
+        <div id="errors-container" class="error-list hidden">
+            <p style="font-weight:700; margin-bottom:10px; color:var(--danger)">ВАШІ ПОМИЛКИ:</p>
+            <div id="errors-content"></div>
+        </div>
+        <button class="btn" style="margin-top:20px;" onclick="location.reload()">На головну</button>
+    </div>
+</div>
+
+<script>
+    const TELEGRAM_TOKEN = '8697446485:AAEUsl-HJPNj3hcK-6JuziIrjCvw--pKeo0'; 
+    const TELEGRAM_CHAT_ID = '327301824';
+
+    const rawQuestions = [
+        // Твої нові питання
+        { q: "При якій температурі спрацьовує система пожежогасіння камбузу?", a: ["68°C", "74°C", "93°C", "110°C"], c: 1 },
+        { q: "Яка потужність переносного ежектору класу В?", a: ["10 т/год", "15 т/год", "20 т/год", "25 т/год"], c: 2 },
+        { q: "Який обʼєм металокомпозитного балона DRAGER?", a: ["6.0 л", "6.8 л", "7.0 л", "9.0 л"], c: 1 },
+        { q: "Скільки на кораблі розеток для підключення Grindex Minor M?", a: ["4", "6", "8", "10"], c: 1 },
+        
+        // Загальне питання по БЗЖ
+        { q: "Хто на кораблі зобов'язаний вести боротьбу за живучість?", a: ["Тільки аварійна партія", "Тільки офіцери", "Весь екіпаж", "Тільки БЧ-5"], c: 2 },
+
+        // Базові питання
+        { q: "Що таке боротьба за живучість корабля?", a: ["Дії спрямовані на порятунок корабля", "Здатність витримувати шторм", "Гасіння пожеж", "Здатність корабля протидіяти аварійним і бойовим пошкодженням"], c: 0 },
+        { q: "Скільки водонепроникних переділок на кораблі?", a: ["9", "10", "11", "12"], c: 2 },
+        { q: "Для чого призначена система FM-200?", a: ["Охолодження", "Об'ємне хімічне гасіння", "Водяна завіса", "Гасіння металів"], c: 1 },
+        { q: "Для чого призначений вентилятор RAMFAN WF20?", a: ["Подача кисню", "Дегазація", "Димовидалення", "Охолодження ГД"], c: 2 },
+        { q: "На скільки часу вистачає NEAR guard (EEBD)?", a: ["10 хв", "15 хв", "20 хв", "25 хв"], c: 1 },
+        { q: "Першочергові дії при виявленні пожежі?", a: ["Бігти на бойовий пост", "Оголосити тривогу та приступити до гасіння пожежі", "Нічого, якщо це чужий бойовий пост", "Вимкнути світло"], c: 1 },
+        { q: "Яка кількість водовідливних ежекторів на кораблі?", a: ["8", "10", "12", "14"], c: 2 },
+        { q: "Потужність мотопомпи KUBE 1?", a: ["120 м3/год", "150 м3/год", "180 м3/год", "200 м3/год"], c: 1 },
+        { q: "Пожежа класу «С» — це:", a: ["Тверді тіла", "Гази", "Рідини", "Електроустановки"], c: 1 },
+        { q: "Який газ знаходиться в системі FM200?", a: ["CO2", "Гептофлорпропан", "Азот", "Аргон"], c: 1 },
+        { q: "З якої відстані можна гасити електрообладнання до 1000 вольт?", a: ["1.0 м", "1.2 м", "1.5 м", "2.0 м"], c: 0 },
+        { q: "Що використовується у разі пожежі в головних двигунах та газової турбіни?", a: ["Вода", "Піна", "СО2", "Хладон"], c: 2 },
+        { q: "Що використовується для гасіння дизель-генераторів у разі пожежі?", a: ["Вода", "Балони FM200", "Порошок", "Піна"], c: 1 },
+        { q: "Кількість розсувних упорів на кораблі?", a: ["8", "10", "12", "16"], c: 2 },
+        { q: "Який колір маркування паливних труб?", a: ["Жовтий", "Синій", "Коричневий", "Зелений"], c: 2 },
+        { q: "Призначення пінної системи?", a: ["Гасіння житлових приміщень", "Гасіння ПММ", "Об'ємне хімічне гасіння", "Гасіння Боєприпасів"], c: 1 },
+        { q: "Яка вага насоса Grindex Minor M?", a: ["48 кг", "50 кг", "52 кг", "56 кг"], c: 2 },
+        { q: "Attack team відповідає за?", a: ["Заробляння пробоїн", "Гасіння пожежі", "Встановлення рубежів оборони", "Проводять розвідку"], c: 1 },
+        { q: "Хто відповідає за боротьбу за живучість корабля?", a: ["Командир БЧ-5", "Старший помічник командира", "Командир корабля", "Командир групи живучості"], c: 1 },
+        { q: "Скільки часу є для залишення аварійного приміщення після запуску FM-200?", a: ["35 сек.", "30 сек.", "60 сек.", "45 сек."], c: 1 }
+    ];
+
+    let questions = []; let currentQ = 0; let score = 0; let userName = ""; let timeLeft = 60; let timerInterval; let mistakes = [];
+
+    function startQuiz() {
+        userName = document.getElementById('user-name').value.trim();
+        if (userName.length < 3) return alert("Введіть Прізвище!");
+        questions = [...rawQuestions].sort(() => Math.random() - 0.5);
+        document.getElementById('reg-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        document.getElementById('timer-bar').classList.remove('hidden');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        clearInterval(timerInterval); timeLeft = 60; updateTimerUI();
+        const q = questions[currentQ];
+        document.getElementById('progress').innerText = `Запитання ${currentQ + 1} / 25`;
+        document.getElementById('question').innerText = q.q;
+        const container = document.getElementById('options'); container.innerHTML = '';
+        q.a.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn'; btn.innerText = opt;
+            btn.onclick = () => checkAnswer(index);
+            container.appendChild(btn);
+        });
+        timerInterval = setInterval(() => { timeLeft--; updateTimerUI(); if(timeLeft <= 0) checkAnswer(-1); }, 1000);
+    }
+
+    function updateTimerUI() {
+        document.getElementById('timer-display').innerText = timeLeft;
+        document.getElementById('timer-bar').style.width = (timeLeft / 60 * 100) + '%';
+        document.getElementById('timer-display').style.color = timeLeft <= 10 ? 'var(--danger)' : 'var(--gold)';
+    }
+
+    function checkAnswer(idx) {
+        const q = questions[currentQ];
+        if (idx === q.c) score++;
+        else mistakes.push({ q: q.q, correct: q.a[q.c] });
+        currentQ++;
+        if (currentQ < 25) loadQuestion();
+        else finish();
+    }
+
+    async function finish() {
+        clearInterval(timerInterval);
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('timer-bar').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        document.getElementById('display-user').innerText = userName;
+        document.getElementById('final-score').innerText = `${score} / 25`;
+
+        if (mistakes.length > 0) {
+            document.getElementById('errors-container').classList.remove('hidden');
+            let html = ""; mistakes.forEach(m => { html += `<div style="margin-bottom:8px;"><b>?</b> ${m.q}<br><span style="color:#2ecc71">${m.correct}</span></div>`; });
+            document.getElementById('errors-content').innerHTML = html;
+        }
+
+        const message = `⚓️ *ТЕСТ З БЗЖ*\n👤 Курсант: ${userName}\n📊 Результат: ${score} / 25`;
+        fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text: message, parse_mode: 'Markdown' })
+        });
+    }
+</script>
+</body>
+</html>
